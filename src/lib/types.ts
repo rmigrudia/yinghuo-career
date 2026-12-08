@@ -115,6 +115,8 @@ export type ResumeOptimizationMeta = {
   summary: string;
   changes: string[];
   versionName: string;
+  pendingConfirmations?: string[];
+  jdReport?: import("./jd-report").JdReport;
 };
 
 export type JobRecord = {

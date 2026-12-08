@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import type { FormEvent } from "react";
+import type { CSSProperties, FormEvent } from "react";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
@@ -19,6 +19,7 @@ import type { InterviewSessionRecord } from "@/lib/interview-service";
 import type { InterviewPreparation, InterviewPreparationRecord } from "@/lib/interview-preparation";
 import { cn } from "@/lib/utils";
 import theme from "./workspace-theme.module.css";
+import { useWorkspaceAppearance } from "./workspace-appearance";
 import { WorkspaceShortcuts } from "./workspace-shortcuts";
 import { ResumeWorkbench, type ResumeSaveTarget } from "@/components/resume/resume-workbench";
 import {
@@ -33,6 +34,7 @@ import {
 } from "@/components/resume/resume-optimization-result";
 import { DashboardWorkspace } from "@/components/dashboard/dashboard-workspace";
 import { CampusWorkspace } from "@/components/campus/campus-workspace";
+import { readCampusJds, updateCampusJd, type CampusJd } from "@/lib/campus-jd";
 import { InterviewWorkspace } from "@/components/interview/interview-workspace";
 import { SettingsView } from "@/components/settings/settings-view";
 import { buildDashboardSummary, getDashboardDueDate } from "@/lib/dashboard";
@@ -149,6 +151,11 @@ export function CareerKitApp({
   initialLibraryGroup?: CareerLibraryGroup;
 }) {
   const t = useTranslations("app");
+  const appearance = useWorkspaceAppearance();
+  const appearanceStyle = {
+    "--alpine-opacity": `${appearance.opacity}%`,
+    "--alpine-blur": `${appearance.blur}px`,
+  } as CSSProperties;
   const optimizationT = useTranslations("optimizationResult");
   const libraryT = useTranslations("careerLibrary");
   const [active, setActive] = useState<NavKey>(initialView);
@@ -180,6 +187,22 @@ export function CareerKitApp({
   const [resumeDiagnosisDialogOpen, setResumeDiagnosisDialogOpen] = useState(false);
   const [resumeOptimizationPreviousStage, setResumeOptimizationPreviousStage] = useState<0 | 1 | 2>(2);
   const [matchResetKey, setMatchResetKey] = useState(0);
+  const [matchCampusJd, setMatchCampusJd] = useState<CampusJd>();
+  const [savedCampusJds, setSavedCampusJds] = useState<CampusJd[]>([]);
+
+  useEffect(() => {
+    const refresh = () => setSavedCampusJds(readCampusJds());
+    const frame = window.requestAnimationFrame(refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+
+  function toggleCampusJd(jd: CampusJd, remove = false) {
+    setSavedCampusJds(updateCampusJd(jd, remove));
+  }
   const [agentResetKey, setAgentResetKey] = useState(0);
   const [isPending, startTransition] = useTransition();
   const agentAssistantVisible = useSyncExternalStore(
@@ -288,10 +311,10 @@ export function CareerKitApp({
     }
   }, [active]);
 
-  const navigateTo = useCallback(function navigate(key: NavKey) {
+  const navigateTo = useCallback(function navigate(key: NavKey, campusJd?: CampusJd) {
     const editor = useResumeStore.getState();
     if (editor.isDirty || editor.isSaving) {
-      void editor.save("auto").then((saved) => { if (saved) navigate(key); });
+      void editor.save("auto").then((saved) => { if (saved) navigate(key, campusJd); });
       return;
     }
     setToast("");
@@ -303,6 +326,7 @@ export function CareerKitApp({
     setResumeOptimizationStage(1);
     setResumeDiagnosisDialogOpen(false);
     setMatchVersionId(undefined);
+    setMatchCampusJd(campusJd);
     setInterviewSessionId(undefined);
     setInterviewPreparationId(undefined);
     setLibraryTarget(null);
@@ -509,10 +533,10 @@ export function CareerKitApp({
           ? t("pages.interviewSubtitle")
           : t("pages.defaultSubtitle");
 
-  async function saveResume(contentOverride?: ResumeContent, target: ResumeSaveTarget = { kind: "new" }, name?: string) {
+  async function saveResume(contentOverride?: ResumeContent, target: ResumeSaveTarget = { kind: "new" }, name?: string, expectedUpdatedAt?: string) {
     const nextContent = contentOverride ?? resume;
     if (target.kind === "version") {
-      const result = (await postJson(`/api/resume-versions/${target.id}`, { content: nextContent, name }, "PATCH")) as {
+      const result = (await postJson(`/api/resume-versions/${target.id}`, { content: nextContent, name, expectedUpdatedAt }, "PATCH")) as {
         version: ResumeVersionView;
       };
       setVersions((items) =>
@@ -685,12 +709,12 @@ export function CareerKitApp({
     if (!isAiReady(aiSettings)) throw new Error(aiReadinessMessage(aiSettings));
 
     const result = (await postJson("/api/jobs", {
-      company: "待填写公司",
-      title: "待分析岗位",
-      city: "待填写",
-      source: "JD匹配优化",
+      company: input.campusJd?.company ?? "待填写公司",
+      title: input.campusJd?.title ?? "待分析岗位",
+      city: input.campusJd?.location || "待填写",
+      source: input.campusJd ? "校招信息库" : "JD匹配优化",
       deadline: null,
-      link: "",
+      link: input.campusJd?.url ?? "",
       jd,
     })) as { job: JobView };
     const job = normalizeJob(result.job);
@@ -706,11 +730,17 @@ export function CareerKitApp({
     };
     try {
       tailored = (await postJson("/api/ai/resume-tailor", {
+        reviewBeforeApply: true,
         jobId: job.id,
         jd,
         resumeVersionId: input.resumeVersionId,
         resumeContent: input.resumeContent,
         preferences: input.preferences,
+        analysis: input.campusJd && job.analysis ? {
+          ...job.analysis,
+          company: input.campusJd.company,
+          title: input.campusJd.title,
+        } : undefined,
       })) as {
         analysis: JobAnalysis;
         version: ResumeVersionView;
@@ -1057,7 +1087,12 @@ export function CareerKitApp({
   }
 
   return (
-    <div className={cn(theme.workspace, "min-h-screen text-foreground")}>
+    <div
+      className={cn(theme.workspace, "min-h-screen text-foreground")}
+      data-workspace-appearance={isResumeEditor ? undefined : appearance.preset}
+      data-workspace-view={active}
+      style={appearanceStyle}
+    >
       <AppSidebar active={active} hidden={isResumeEditor} onNavigate={navigateTo} />
       {!isResumeEditor && <WorkspaceShortcuts onOpenCampus={() => navigateTo("campus")} />}
       <AppTopbar
@@ -1076,7 +1111,7 @@ export function CareerKitApp({
         }}
       />
 
-      <main className={cn(!isResumeEditor && "lg:ml-72")}>
+      <main data-workspace-flow={!isResumeEditor ? "true" : undefined} className={cn(!isResumeEditor && "lg:ml-72")}>
         <div
           className={cn(
             isResumeEditor
@@ -1096,7 +1131,11 @@ export function CareerKitApp({
             onAddApplication={() => setPipelineAddOpen(true)}
           /> : null}
 
-          {active === "campus" && <CampusWorkspace />}
+          {active === "campus" && <CampusWorkspace jdActions={{
+            saved: savedCampusJds,
+            toggle: toggleCampusJd,
+            use: (jd) => navigateTo("match", jd),
+          }} />}
           {active === "dashboard" && (
             <DashboardWorkspace
               summary={dashboard}
@@ -1143,6 +1182,7 @@ export function CareerKitApp({
                         },
                       )}
                   before={currentResumeOptimizationResult.before}
+                  pendingConfirmations={currentResumeOptimizationResult.optimization?.pendingConfirmations}
                   after={resumeOptimizationStage === 2
                     ? currentResumeOptimizationResult.savedContent ?? currentResumeOptimizationResult.after
                     : currentResumeOptimizationResult.after}
@@ -1216,8 +1256,15 @@ export function CareerKitApp({
                 versions={versions}
               jobs={jobs}
               trackedJobIds={applications.map((application) => application.jobId)}
+              initialCampusJd={matchCampusJd}
+              savedCampusJds={savedCampusJds}
+              onRemoveCampusJd={(jd) => toggleCampusJd(jd, true)}
               targetVersionId={matchVersionId}
               runMatchOptimization={runMatchOptimization}
+              onApplyDraft={async (id, content, updatedAt) => {
+                const saved = await saveResume(content, { kind: "version", id }, undefined, updatedAt);
+                return normalizeVersion(saved.version);
+              }}
               onTrackJob={trackMatchedJob}
               onOpenResume={openResumeEditorFromMatch}
               aiSettings={aiSettings}
@@ -1396,6 +1443,7 @@ function readStoredOptimizationMeta(content: ResumeContent): ResumeOptimizationM
     summary: typeof record.summary === "string" ? record.summary : "",
     changes: Array.isArray(record.changes) ? record.changes.filter((item): item is string => typeof item === "string") : [],
     versionName: typeof record.versionName === "string" ? record.versionName : "",
+    pendingConfirmations: Array.isArray(record.pendingConfirmations) ? record.pendingConfirmations.filter((item): item is string => typeof item === "string") : [],
   };
 }
 

@@ -3,12 +3,14 @@ import { z } from "zod";
 import { parseJsonRequest } from "@/lib/api-request";
 import { tailorResumeWithAI } from "@/lib/ai-service";
 import { analyzeJobInput, jobAnalysisInputSchema } from "@/lib/job-analysis";
-import { resumeContentInputSchema } from "@/lib/resume-content";
+import { buildResumeReviewChanges } from "@/lib/resume-review";
+import { resumeContentSchema, resumeContentInputSchema } from "@/lib/resume-content";
 import { createTailoredVersionForJob, getTailoringBaseResume } from "@/lib/repository";
 import type { JobAnalysis, ResumeOptimizationMeta } from "@/lib/types";
 
 const schema = z.object({
   jobId: z.string().trim().min(1).max(200),
+  reviewBeforeApply: z.boolean().optional(),
   applicationId: z.string().trim().min(1).max(200).optional(),
   resumeVersionId: z.string().trim().min(1).max(200).optional(),
   resumeContent: resumeContentInputSchema.optional(),
@@ -45,6 +47,11 @@ export async function POST(request: Request) {
     }
     throw error;
   }
+  // A new comparison starts from the selected text, without nesting earlier review histories.
+  baseResume = { ...baseResume };
+  for (const key of ["_optimizationMeta", "_optimizationStages", "_tailoringBaseResume"]) {
+    Reflect.deleteProperty(baseResume, key);
+  }
   const tailored = await tailorResumeWithAI({
     resume: baseResume,
     jd: input.jd,
@@ -75,7 +82,10 @@ export async function POST(request: Request) {
       applicationId: input.applicationId,
       resumeVersionId: input.resumeVersionId,
       resumeContent: input.resumeContent,
-      tailoredContent: tailored.data,
+      baseSnapshot: baseResume,
+      tailoredContent: input.reviewBeforeApply && buildResumeReviewChanges(baseResume, tailored.data).length
+        ? Object.assign({}, baseResume, { _optimizationStages: { jdDraft: resumeContentSchema.parse(tailored.data) } })
+        : tailored.data,
       analysis: effectiveAnalysis,
       optimizationMeta: meta,
     });

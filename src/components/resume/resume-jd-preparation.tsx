@@ -1,4 +1,5 @@
 "use client";
+// Modified for the Yinghuo Career web edition.
 
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { Settings, Upload } from "lucide-react";
@@ -30,6 +31,7 @@ export function ResumeJdPreparation({
   jdValue,
   onJdChange,
   jdPlaceholder,
+  jdActions,
   settingsTitle,
   settingsDescription,
   settings,
@@ -44,6 +46,7 @@ export function ResumeJdPreparation({
   jdValue: string;
   onJdChange: (value: string) => void;
   jdPlaceholder: string;
+  jdActions?: ReactNode;
   settingsTitle: string;
   settingsDescription: string;
   settings: ReactNode;
@@ -70,7 +73,7 @@ export function ResumeJdPreparation({
 
   return (
     <section className="rounded-lg border border-line bg-surface shadow-[0_18px_50px_rgba(49,48,48,0.05)]">
-      <div className="grid xl:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 xl:grid-cols-[320px_minmax(0,1fr)]">
         <ResumeSourcePicker
           {...resumePicker}
           className="border-b border-line lg:border-b-0 xl:h-[760px] xl:self-start xl:border-r"
@@ -100,6 +103,7 @@ export function ResumeJdPreparation({
           </div>
 
           <div className="space-y-5 p-5 lg:p-6">
+            {jdActions}
             <label className="block">
               <span className="text-xs font-medium text-muted-foreground">{jdLabel}</span>
               <SpeechTextarea
@@ -201,6 +205,7 @@ export function PreparationOptionCard({
   return (
     <button
       type="button"
+      aria-pressed={checked}
       onClick={onChange}
       className={cn(
         "flex min-h-24 w-full items-center justify-between gap-4 rounded-lg border px-4 py-4 text-left transition",

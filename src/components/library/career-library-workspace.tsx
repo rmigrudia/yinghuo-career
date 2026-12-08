@@ -1,5 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { readJdReport } from "@/lib/jd-report";
+import { readPendingJdDraft } from "@/lib/resume-optimization-state";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronRight, FileSearch, FileStack, FileText, FolderOpen, MessagesSquare, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -691,6 +694,7 @@ function ResumeArtifactContent({
 }) {
   const t = useTranslations("careerLibrary");
   const matchT = useTranslations("match");
+  const router = useRouter();
   if (artifact.source.type !== "resume-version") return null;
   const version = artifact.source.value;
   const stages = readGeneralResumeOptimizationStages(version.content);
@@ -712,14 +716,18 @@ function ResumeArtifactContent({
           : matchT("result.generalComplete")}
         description={buildOptimizationDescription(base, version.content, { mode, meta: meta ?? undefined })}
         before={base}
-        after={version.content}
+        after={mode === "jd" ? readPendingJdDraft(version.content) ?? version.content : version.content}
+        jdReport={mode === "jd" ? meta?.jdReport : undefined}
+        pendingConfirmations={meta?.pendingConfirmations}
         summaryItems={buildOptimizationSummary(base, version.content, {
           mode,
           analysis: jobAnalysis ?? undefined,
           meta: meta ?? undefined,
         })}
-        openEditorLabel={t("openResumeEditor")}
-        onOpenEditor={() => onOpenResume(version.id)}
+        openEditorLabel={readPendingJdDraft(version.content) ? matchT("result.reviewDraft") : t("openResumeEditor")}
+        onOpenEditor={() => readPendingJdDraft(version.content)
+          ? router.push("/match?version=" + encodeURIComponent(version.id))
+          : onOpenResume(version.id)}
       />
     );
   }
@@ -1018,7 +1026,7 @@ function readOptimizationMeta(content: ResumeContent): ResumeOptimizationMeta | 
   const value = (content as ResumeContent & { _optimizationMeta?: unknown })._optimizationMeta;
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Partial<ResumeOptimizationMeta>;
-  return { company: text(record.company), title: text(record.title), keywords: strings(record.keywords), summary: text(record.summary), changes: strings(record.changes), versionName: text(record.versionName) };
+  return { jdReport: readJdReport(record.jdReport), company: text(record.company), title: text(record.title), keywords: strings(record.keywords), summary: text(record.summary), changes: strings(record.changes), versionName: text(record.versionName), pendingConfirmations: strings(record.pendingConfirmations) };
 }
 function isResumeContent(value: unknown): value is ResumeContent {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;

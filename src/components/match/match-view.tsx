@@ -1,5 +1,8 @@
 "use client";
+// Modified for the Yinghuo Career web edition.
 
+import { readJdReport } from "@/lib/jd-report";
+import { readPendingJdDraft } from "@/lib/resume-optimization-state";
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Edit3, FileCheck2, ListChecks, Target, WandSparkles } from "lucide-react";
@@ -7,6 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { RedactedAiSettings } from "@/lib/ai/settings";
 import { aiReadinessMessage, isAiReady, isResumeImportAiReady } from "@/lib/ai/readiness";
+import { matchTextForCampusJd, type CampusJd } from "@/lib/campus-jd";
 import {
   buildUploadedResumeDraft,
   isResumeContentLike,
@@ -57,6 +61,7 @@ export type MatchResumeVersionView = {
 
 export type MatchOptimizationRequest = {
   jd: string;
+  campusJd?: CampusJd;
   resumeVersionId?: string;
   resumeContent?: ResumeContent;
   preferences?: MatchOptimizationPreferences;
@@ -96,8 +101,12 @@ export function MatchView({
   jobs,
   trackedJobIds,
   targetVersionId,
+  initialCampusJd,
+  savedCampusJds = [],
+  onRemoveCampusJd,
   runMatchOptimization,
   onTrackJob,
+  onApplyDraft,
   onOpenResume,
   aiSettings,
   onOpenSettings,
@@ -108,13 +117,18 @@ export function MatchView({
   jobs: MatchJobView[];
   trackedJobIds: string[];
   targetVersionId?: string;
+  initialCampusJd?: CampusJd;
+  savedCampusJds?: CampusJd[];
+  onRemoveCampusJd?: (jd: CampusJd) => void;
   runMatchOptimization: (input: MatchOptimizationRequest) => Promise<MatchOptimizationResult>;
+  onApplyDraft: (id: string, content: ResumeContent, updatedAt: string) => Promise<MatchResumeVersionView>;
   onTrackJob: (jobId: string, resumeVersionId: string) => Promise<void>;
   onOpenResume: (versionId?: string) => void;
   aiSettings: RedactedAiSettings | null;
   onOpenSettings: () => void;
 }) {
   const t = useTranslations("match");
+  const campusT = useTranslations("app.campus.jd");
   const locale = useLocale();
   const aiReady = isAiReady(aiSettings);
   const aiMessage = aiReadinessMessage(aiSettings);
@@ -124,7 +138,9 @@ export function MatchView({
   const [uploadedResume, setUploadedResume] = useState<UploadedResumeDraft | null>(null);
   const [uploadError, setUploadError] = useState("");
   const [isUploadingResume, setIsUploadingResume] = useState(false);
-  const [jdDraft, setJdDraft] = useState("");
+  const [jdDraft, setJdDraft] = useState(() => initialCampusJd ? matchTextForCampusJd(initialCampusJd) : "");
+  const [activeCampusJd, setActiveCampusJd] = useState(initialCampusJd);
+  const [favoriteId, setFavoriteId] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [screen, setScreen] = useState<"input" | "result">("input");
   const [result, setResult] = useState<MatchOptimizationResult | null>(null);
@@ -134,6 +150,7 @@ export function MatchView({
   const [aiSetupDialogOpen, setAiSetupDialogOpen] = useState(false);
   const [aiSetupDialogMode, setAiSetupDialogMode] = useState<"ai" | "resumeImport">("ai");
   const [preferences, setPreferences] = useState<MatchOptimizationPreferences>(defaultMatchPreferences);
+  const favorite = savedCampusJds.find((item) => item.id === favoriteId);
   const pendingResumeUploadRef = useRef<File | null>(null);
   const resumeUploadOpenerRef = useRef<(() => void) | null>(null);
   const localResumeImportFallbackRef = useRef(false);
@@ -250,7 +267,7 @@ export function MatchView({
         message: t("status.localVersionOpened"),
       });
       setResultBaseResume(readTailoringBaseResume(version.content) ?? version.content);
-      setOptimizedDraft(version.content);
+      setOptimizedDraft(readPendingJdDraft(version.content) ?? version.content);
       setSelectedResumeKey(version.id);
       setResumeSource("library");
       setScreen("result");
@@ -307,6 +324,7 @@ export function MatchView({
     try {
       const nextResult = await runMatchOptimization({
         jd: jdDraft,
+        campusJd: activeCampusJd,
         resumeVersionId: selectedResumeRequest.resumeVersionId,
         resumeContent: selectedResumeRequest.resumeContent,
         preferences,
@@ -314,8 +332,8 @@ export function MatchView({
 
       if (nextResult.version) {
         setResult(nextResult);
-        setResultBaseResume(selectedBaseResume);
-        setOptimizedDraft(nextResult.version.content);
+        setResultBaseResume(readTailoringBaseResume(nextResult.version.content) ?? selectedBaseResume);
+        setOptimizedDraft(readPendingJdDraft(nextResult.version.content) ?? nextResult.version.content);
         setScreen("result");
         setSaveStatus(t("status.generated"));
         window.history.replaceState(null, "", `/match?version=${encodeURIComponent(nextResult.version.id)}`);
@@ -334,6 +352,23 @@ export function MatchView({
 
     return (
       <ResumeOptimizationResult
+        key={result.version.id + result.version.updatedAt}
+        jdReport={isJdResult ? resultMeta?.jdReport : undefined}
+        review={isJdResult && readPendingJdDraft(result.version.content) ? {
+          issues: [],
+          saveLabel: t("result.applyDraft"),
+          onSave: async (content) => {
+            const version = result.version!;
+            const applied = Object.assign({}, content, {
+              _tailoringBaseResume: resultBaseResume,
+              _optimizationMeta: resultMeta,
+              _optimizationStages: {},
+            });
+            const saved = await onApplyDraft(version.id, applied, version.updatedAt);
+            setResult({ ...result, version: saved });
+            setOptimizedDraft(saved.content);
+          },
+        } : undefined}
         workflowLabels={isJdResult ? [t("steps.select"), t("steps.optimize"), t("steps.preview")] : [t("steps.current"), t("steps.generalOptimize"), t("steps.preview")]}
         title={buildMatchResultTitle(result, {
           general: t("result.generalComplete"),
@@ -346,6 +381,7 @@ export function MatchView({
         })}
         before={resultBaseResume}
         after={optimizedDraft}
+        pendingConfirmations={resultMeta?.pendingConfirmations}
         summaryItems={buildOptimizationSummary(resultBaseResume, optimizedDraft, {
           mode: resultMode,
           analysis: result.analysis,
@@ -364,7 +400,7 @@ export function MatchView({
               }
             : undefined
         }
-        onOpenEditor={() => onOpenResume(result.version?.id)}
+        onOpenEditor={readPendingJdDraft(result.version.content) ? undefined : () => onOpenResume(result.version?.id)}
         secondaryActionLabel={isJdResult ? t("result.track") : undefined}
         secondaryActionDisabled={trackedJobIds.includes(result.job.id)}
         onSecondaryAction={isJdResult ? () => onTrackJob(result.job.id, result.version!.id) : undefined}
@@ -398,8 +434,41 @@ export function MatchView({
           description={t("form.description")}
           jdLabel={t("form.jdLabel")}
           jdValue={jdDraft}
-          onJdChange={setJdDraft}
+          onJdChange={(value) => {
+            setJdDraft(value);
+            if (activeCampusJd && !value.startsWith(`${activeCampusJd.company} · ${activeCampusJd.title}\n`)) {
+              setActiveCampusJd(undefined);
+            }
+          }}
           jdPlaceholder={t("form.jdPlaceholder")}
+          jdActions={savedCampusJds.length ? (
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="grid min-w-0 flex-1 gap-1 text-xs font-medium text-muted-foreground">
+                {campusT("favorites")}
+                <select value={favorite ? favorite.id : ""} onChange={(event) => setFavoriteId(event.target.value)} className="min-w-0 rounded-lg border border-line bg-background px-3 py-2 text-sm text-foreground">
+                  <option value="">{campusT("choose")}</option>
+                  {savedCampusJds.map((jd) => <option value={jd.id} key={jd.id}>{jd.company} · {jd.title}</option>)}
+                </select>
+              </label>
+              <button type="button" disabled={!favorite} className="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-50" onClick={() => {
+                if (!favorite) return;
+                const text = matchTextForCampusJd(favorite);
+                if (jdDraft.trim() && jdDraft !== text && !window.confirm(campusT("replace"))) return;
+                setJdDraft(text);
+                setActiveCampusJd(favorite);
+              }}>{campusT("fill")}</button>
+              {onRemoveCampusJd ? <button type="button" disabled={!favorite} className="rounded-lg px-3 py-2 text-sm text-muted-foreground disabled:opacity-50" onClick={() => {
+                if (!favorite) return;
+                try {
+                  onRemoveCampusJd(favorite);
+                  setFavoriteId("");
+                  setSaveStatus(campusT("removed"));
+                } catch {
+                  setSaveStatus(campusT("saveFailed"));
+                }
+              }}>{campusT("remove")}</button> : null}
+            </div>
+          ) : null}
           settingsTitle={t("form.settingsTitle")}
           settingsDescription={t("form.settingsDescription")}
           onJdImportStatus={setSaveStatus}
@@ -454,12 +523,14 @@ function readOptimizationMeta(content: ResumeContent): ResumeOptimizationMeta | 
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const record = value as Partial<ResumeOptimizationMeta>;
   return {
+    jdReport: readJdReport(record.jdReport),
     company: typeof record.company === "string" ? record.company : "",
     title: typeof record.title === "string" ? record.title : "",
     keywords: Array.isArray(record.keywords) ? record.keywords.filter((item): item is string => typeof item === "string") : [],
     summary: typeof record.summary === "string" ? record.summary : "",
     changes: Array.isArray(record.changes) ? record.changes.filter((item): item is string => typeof item === "string") : [],
     versionName: typeof record.versionName === "string" ? record.versionName : "",
+    pendingConfirmations: Array.isArray(record.pendingConfirmations) ? record.pendingConfirmations.filter((item): item is string => typeof item === "string") : [],
   };
 }
 

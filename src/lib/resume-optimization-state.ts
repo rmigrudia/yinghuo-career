@@ -56,6 +56,11 @@ export function readGeneralResumeOptimizationStages(
   };
 }
 
+export function readPendingJdDraft(content: ResumeContent) {
+  const stages = (content as ResumeContent & { _optimizationStages?: { jdDraft?: unknown } })._optimizationStages;
+  return isResumeContentLike(stages?.jdDraft) ? stages.jdDraft : undefined;
+}
+
 function readStringArray(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : undefined;
 }

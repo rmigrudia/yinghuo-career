@@ -49,6 +49,7 @@ export function GlassMetric({
 
   return (
     <Tile
+      data-workspace-metric={tone}
       type={onClick ? "button" : undefined}
       onClick={onClick}
       className={cn(metricStyles.tile, metricStyles[tone])}
@@ -59,11 +60,11 @@ export function GlassMetric({
       onPointerCancel={endTilt}
       onLostPointerCapture={endTilt}
     >
-      <span className={metricStyles.surface}>
-        <span className={metricStyles.glass} aria-hidden="true" />
+      <span data-metric-surface className={metricStyles.surface}>
+        <span data-metric-glass className={metricStyles.glass} aria-hidden="true" />
         <span className={metricStyles.content}>
-          <span className={metricStyles.icon} aria-hidden="true"><Icon className="h-4 w-4" /></span>
-          <span className={metricStyles.value}>{value}</span>
+          <span data-metric-icon className={metricStyles.icon} aria-hidden="true"><Icon className="h-4 w-4" /></span>
+          <span data-metric-value className={metricStyles.value}>{value}</span>
           <span className={metricStyles.label}>{label}</span>
         </span>
       </span>

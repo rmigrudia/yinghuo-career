@@ -1,5 +1,7 @@
 "use client";
 
+import { JdScorecard } from "@/components/match/jd-scorecard";
+import type { JdReport } from "@/lib/jd-report";
 import type { ReactNode } from "react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, FileText, RotateCcw } from "lucide-react";
@@ -42,6 +44,7 @@ type SummaryOptions = {
 };
 
 type ResumeReviewOptions = {
+  saveLabel?: string;
   issues: ResumeDiagnosisIssue[];
   initialAcceptedIds?: string[];
   initialEditedValues?: Record<string, string>;
@@ -59,6 +62,8 @@ export function ResumeOptimizationResult({
   before,
   after,
   summaryItems,
+  pendingConfirmations,
+  jdReport,
   backLabel,
   onBack,
   openEditorLabel,
@@ -77,6 +82,8 @@ export function ResumeOptimizationResult({
   before: ResumeContent;
   after: ResumeContent;
   summaryItems: OptimizationSummaryItem[];
+  pendingConfirmations?: string[];
+  jdReport?: JdReport;
   backLabel?: string;
   onBack?: () => void;
   openEditorLabel?: string;
@@ -151,7 +158,7 @@ export function ResumeOptimizationResult({
             <h2 className="mt-2 font-serif text-2xl font-semibold">{title}</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>
           </div>
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <div className="flex w-full flex-wrap gap-3 sm:w-auto">
             {review?.onCancel ? (
               <Button type="button" variant="outline" size="lg" className="h-11 w-full sm:w-48" onClick={review.onCancel} disabled={isSaving}>
                 {t("review.cancel")}
@@ -163,7 +170,7 @@ export function ResumeOptimizationResult({
             ) : null}
             {review ? (
               <Button type="button" size="lg" className="h-11 w-full sm:w-48" onClick={saveReview} disabled={!canSaveReview}>
-                {isSaving ? t("review.saving") : t("review.save")}
+                {isSaving ? t("review.saving") : review.saveLabel ?? t("review.save")}
               </Button>
             ) : onOpenEditor ? (
               <Button type="button" variant="outline" size="lg" className="h-11 w-full sm:w-48" onClick={onOpenEditor}>
@@ -189,8 +196,10 @@ export function ResumeOptimizationResult({
         ) : null}
       </section>
 
+      {jdReport && <JdScorecard report={jdReport} />}
       {review ? (
         <ResumeChangeReview
+          saveLabel={review.saveLabel}
           changes={reviewChanges}
           issues={review.issues}
           acceptedIds={acceptedIds}
@@ -236,11 +245,20 @@ export function ResumeOptimizationResult({
           ) : undefined}
         />
       </section>
+      {pendingConfirmations?.length ? (
+        <section className="rounded-lg border border-line bg-surface px-5 py-4 text-sm">
+          <h3 className="font-medium">{t("pendingConfirmations")}</h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+            {pendingConfirmations.map((item) => <li key={item}>{item}</li>)}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
 
 function ResumeChangeReview({
+  saveLabel,
   changes,
   issues,
   acceptedIds,
@@ -255,6 +273,7 @@ function ResumeChangeReview({
   onRejectAll,
   onSave,
 }: {
+  saveLabel?: string;
   changes: ResumeReviewChange[];
   issues: ResumeDiagnosisIssue[];
   acceptedIds: ReadonlySet<string>;
@@ -331,7 +350,7 @@ function ResumeChangeReview({
       ) : null}
       <div className="mt-5 flex justify-end">
         <Button type="button" size="lg" onClick={onSave} disabled={!canSave}>
-          {isSaving ? t("saving") : t("save")}
+          {isSaving ? t("saving") : saveLabel ?? t("save")}
         </Button>
       </div>
     </section>
@@ -408,7 +427,7 @@ function ResumeReviewSectionGroup({
                   </span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {change.itemLabel
-                      ? t("itemField", { field: t(`fields.${change.field}`), index: index + 1 })
+                      ? t("itemField", { field: t(`fields.${change.field}`), index: change.target.kind === "highlight" ? change.target.highlightIndex + 1 : index + 1 })
                       : t(`fields.${change.field}`)}
                   </span>
                 </label>

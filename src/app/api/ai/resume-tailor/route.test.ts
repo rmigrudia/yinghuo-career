@@ -14,6 +14,8 @@ vi.mock("@/lib/repository", () => ({
   getTailoringBaseResume: mocks.getTailoringBaseResume,
 }));
 
+import { sampleResumeVersions } from "@/lib/sample-data";
+import { readPendingJdDraft } from "@/lib/resume-optimization-state";
 import { GET, POST } from "./route";
 
 const analysis = {
@@ -101,6 +103,19 @@ describe("resume tailoring route", () => {
       jobId: "job-1",
       analysis: expect.not.objectContaining({ matchScore: expect.anything() }),
     }));
+  });
+
+  it("stores the original until the JD draft is accepted", async () => {
+    const original = sampleResumeVersions[0].content;
+    const draft = { ...original, profile: { ...original.profile, summary: "面向岗位的新版简介" } };
+    mocks.getTailoringBaseResume.mockResolvedValue(original);
+    mocks.tailorResumeWithAI.mockResolvedValue({ source: "ai", data: draft });
+    mocks.createTailoredVersionForJob.mockResolvedValue({ id: "draft" });
+    const response = await POST(jsonRequest({ jobId: "job", jd: "产品实习生", reviewBeforeApply: true }));
+    expect(response.status).toBe(200);
+    const saved = mocks.createTailoredVersionForJob.mock.lastCall![0].tailoredContent;
+    expect(saved.profile).toEqual(original.profile);
+    expect(readPendingJdDraft(saved)?.profile).toEqual(draft.profile);
   });
 
   it("returns 404 when the selected resume version no longer exists", async () => {

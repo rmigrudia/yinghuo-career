@@ -55,7 +55,7 @@ export function DashboardWorkspace({ summary, onNavigate, onAddApplication }: Da
         <GlassMetric tone="champagne" icon={Trophy} label={t("metrics.offers")} value={summary.metrics.offers} onClick={() => onNavigate("pipeline")} />
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(240px,0.75fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(240px,0.75fr)]">
         <DashboardSection title={t("sections.actions")}>
           <div className="divide-y divide-line">
             {summary.actions.map((action, index) => {
@@ -66,6 +66,7 @@ export function DashboardWorkspace({ summary, onNavigate, onAddApplication }: Da
               return (
               <button
                 key={action.applicationId}
+                data-dashboard-action-row
                 type="button"
                 onClick={() => onNavigate(action.target)}
                 className={cn(
@@ -108,15 +109,17 @@ export function DashboardWorkspace({ summary, onNavigate, onAddApplication }: Da
       </div>
 
       <DashboardSection title={t("sections.stages")}>
-          <div className="space-y-4 py-2">
+          <div data-dashboard-stage-list className="space-y-4 py-2">
             {DASHBOARD_STAGE_STATUSES.map((status) => {
               const count = summary.stageCounts[status];
               const meta = stageMeta[status];
               return (
                 <div key={status} className="grid grid-cols-[88px_minmax(0,1fr)_28px] items-center gap-3">
                   <span className="text-xs text-muted-foreground">{t(`stages.${status}`)}</span>
-                  <div className="h-2 overflow-hidden rounded-full bg-surface-mid">
+                  <div data-dashboard-stage-track className="h-2 overflow-hidden rounded-full bg-surface-mid">
                     <div
+                      data-dashboard-stage-fill
+                      data-status={status}
                       className={cn("h-full rounded-full", meta.bar)}
                       style={{ width: `${count ? Math.max(8, (count / maxStageCount) * 100) : 0}%` }}
                     />
@@ -162,6 +165,7 @@ function QuickAction({ icon: Icon, label, onClick }: { icon: typeof Target; labe
     <button
       type="button"
       onClick={onClick}
+      data-dashboard-quick-action
       className="group flex min-h-16 w-full items-center gap-3 px-3 py-3 text-left hover:bg-surface-low"
     >
       <Icon className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
