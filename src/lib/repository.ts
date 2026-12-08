@@ -579,6 +579,7 @@ export async function createResumeVersion(input: {
 }
 
 export async function updateResumeVersion(input: {
+  expectedUpdatedAt?: string;
   versionId: string;
   name?: string;
   summary?: string;
@@ -607,7 +608,7 @@ export async function updateResumeVersion(input: {
   }
 
   const version = await prisma.resumeVersion.update({
-    where: { id: input.versionId },
+    where: { id: input.versionId, ...(input.expectedUpdatedAt ? { updatedAt: new Date(input.expectedUpdatedAt) } : {}) },
     data,
   });
   if (input.name !== undefined && !existing.jobId && !hasStoredOptimizationBase(existing.content)) {
@@ -680,6 +681,7 @@ async function resolveResumeSource(input: {
 }
 
 export async function createTailoredVersionForJob(input: {
+  baseSnapshot?: ResumeContent;
   jobId: string;
   applicationId?: string;
   resumeVersionId?: string;
@@ -703,7 +705,7 @@ export async function createTailoredVersionForJob(input: {
     resumeVersionId: input.resumeVersionId,
     resumeContent: input.resumeContent,
   });
-  const baseResume = source.content;
+  const baseResume = input.baseSnapshot ?? source.content;
 
   const jobIdentity = {
     company: preserveConfirmedJobLabel(job.company, input.analysis.company),

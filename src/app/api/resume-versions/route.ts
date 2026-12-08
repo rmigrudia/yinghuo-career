@@ -15,6 +15,7 @@ const createResumeVersionSchema = z.object({
     keywords: z.array(z.string().max(120)).max(20),
     summary: z.string().max(1_000),
     changes: z.array(z.string().max(200)).max(20),
+    pendingConfirmations: z.array(z.string().max(2000)).max(3).optional(),
     versionName: z.string().max(200),
   }).optional(),
   sourceResumeId: z.string().trim().min(1).optional(),

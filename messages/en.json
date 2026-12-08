@@ -19,6 +19,56 @@
       "trash": "Recycle bin"
     },
     "campus": {
+      "view": {
+        "label": "Recruitment results view",
+        "company": "By company",
+        "position": "By position",
+        "companyCount": "{count, number} companies",
+        "positionCount": "{count, number} positions · {withJd, number} with a JD",
+        "jdOnly": "With JD only",
+        "jdMissing": "JD pending · See original notice",
+        "jdOnlyEmpty": "No positions with a JD match. Turn off With JD only to include positions identified by title.",
+        "locationUnconfirmed": "Role location unconfirmed",
+        "noticeLocation": "Locations in the notice: {value}",
+        "relatedNotices": "Browse related notices from {count, number} companies",
+        "hardwareIncludesEmbedded": "Hardware and chips also includes embedded and firmware roles.",
+        "positionEmpty": "No individual positions match. Browse by company for related notices.",
+        "openPosition": "View {title}",
+        "chooseNotice": "Choose a recruitment notice or a specific position.",
+        "detailsContent": "Recruitment details",
+        "notice": "Recruitment notice",
+        "backToCompany": "Back to company listings"
+      },
+      "jd": {
+        "heading": "Job description",
+        "overview": "Company and project",
+        "highlights": "Internship highlights",
+        "responsibilities": "Responsibilities",
+        "requirements": "Requirements",
+        "preferredQualifications": "Preferred qualifications",
+        "benefits": "Pay and benefits",
+        "applicationDetails": "Schedule and application",
+        "verified": "Summarized from the original listing and checked on {date}. See the source for current availability.",
+        "unavailable": "No full description for an individual role is available. Find the specific role in the original notice and paste its duties and requirements.",
+        "paste": "Paste a job description",
+        "title": "Position title",
+        "location": "Confirmed work location (optional)",
+        "required": "Enter a position title and description.",
+        "copy": "Copy JD",
+        "copied": "Job description copied.",
+        "copyFailed": "Could not copy. Select the text to copy it manually.",
+        "save": "Save JD",
+        "refreshSaved": "Update saved JD",
+        "saved": "Saved to this browser.",
+        "remove": "Remove from favorites",
+        "removed": "Removed from favorites.",
+        "saveFailed": "Could not update favorites. Check your browser storage and try again.",
+        "use": "Use in JD matching",
+        "favorites": "Fill from favorites",
+        "choose": "Select a saved position",
+        "fill": "Fill JD",
+        "replace": "Replace the current input with this saved job description?"
+      },
       "any": "Any",
       "popularCities": "Popular cities",
       "pageNumber": "Enter a page number and press Enter",
@@ -34,7 +84,7 @@
       "title": "Campus recruitment",
       "subtitle": "Find companies and explore recruitment opportunities.",
       "catalogCount": "{count, number} listings",
-      "searchPlaceholder": "Search companies, roles or majors; separate keywords with spaces",
+      "searchPlaceholder": "Search companies, roles or locations, e.g. 广州 + 实习",
       "clearSearch": "Clear search",
       "locationPlaceholder": "Location, e.g. 北京",
       "moreFilters": "More filters",
@@ -117,6 +167,7 @@
       "originalDeadline": "Original: {value}",
       "reviewNote": "Source fields to verify: {note}",
       "openApplication": "Open application link",
+      "openRecruitmentPortal": "Open employer recruitment page",
       "openNotice": "View announcement",
       "applicationNeedsReview": "The application link is unverified.",
       "noLinks": "No application or announcement links are available."
@@ -124,6 +175,17 @@
     "navGroups": {
       "workflow": "Career Flow",
       "system": "System"
+    },
+    "appearance": {
+      "title": "Personalize appearance",
+      "description": "Changes apply immediately and are saved on this device.",
+      "preset": "Theme",
+      "alpine": "Alpine glass",
+      "ceramic": "Ceramic",
+      "opacity": "Card opacity",
+      "blur": "Background blur",
+      "reset": "Restore defaults",
+      "done": "Done"
     },
     "sidebar": {
       "shortcutMenu": "Menu",
@@ -344,6 +406,22 @@
       "settings": "Open settings"
     }
   },
+  "jdScorecard": {
+    "title": "JD match scorecard",
+    "projection": "Full AI draft estimate · {score} / 100",
+    "expected": "Draft {score}",
+    "roleBasis": "Based on the role title. Add the full job description to refine the assessment.",
+    "anchors": "Expand each dimension for the evidence. No evidence earns zero, partial evidence about half, direct but incomplete evidence about three quarters, and full coverage full marks.",
+    "matched": "Matched requirements",
+    "missing": "Requirements without evidence",
+    "none": "None identified",
+    "actions": "Prioritized changes",
+    "direction": "Suggested change",
+    "needsInput": "Requires your input",
+    "P0": "P0 Essential",
+    "P1": "P1 Recommended",
+    "P2": "P2 Optional"
+  },
   "match": {
     "steps": {
       "select": "Select resume and JD",
@@ -376,6 +454,8 @@
       "failed": "JD matching failed. Try again later."
     },
     "result": {
+      "applyDraft": "Apply selected AI edits",
+      "reviewDraft": "Review and apply AI edits",
       "generalComplete": "AI resume optimization complete",
       "jdComplete": "JD matching complete",
       "jdPrefix": "JD matching",
@@ -984,6 +1064,7 @@
   },
   "optimizationResult": {
     "summaryTitle": "Optimization summary",
+    "pendingConfirmations": "Items to confirm",
     "openEditor": "Open in editor",
     "openEditorAria": "Open optimized resume in editor",
     "before": "Original",

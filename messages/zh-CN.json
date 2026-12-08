@@ -19,6 +19,56 @@
       "trash": "回收站"
     },
     "campus": {
+      "view": {
+        "label": "招聘结果查看方式",
+        "company": "按公司看",
+        "position": "按岗位看",
+        "companyCount": "{count, number} 家公司",
+        "positionCount": "{count, number} 个岗位 · {withJd, number} 个有 JD",
+        "jdOnly": "仅看有 JD",
+        "jdMissing": "JD 待补 · 可查看原公告",
+        "jdOnlyEmpty": "当前筛选没有带 JD 的岗位。可关闭「仅看有 JD」查看已识别的岗位名称。",
+        "locationUnconfirmed": "单岗地点待确认",
+        "noticeLocation": "公告列出的地点：{value}",
+        "relatedNotices": "{count, number} 家公司有相关招聘公告，按公司查看",
+        "hardwareIncludesEmbedded": "「硬件与芯片」筛选也包含嵌入式与固件方向。",
+        "positionEmpty": "暂无符合条件的单岗记录。可按公司查看相关公告。",
+        "openPosition": "查看{title}详情",
+        "chooseNotice": "选择一条招聘公告或一个岗位查看详情。",
+        "detailsContent": "招聘详情内容",
+        "notice": "招聘公告",
+        "backToCompany": "返回公司岗位"
+      },
+      "jd": {
+        "heading": "岗位 JD",
+        "overview": "公司与项目",
+        "highlights": "实习亮点",
+        "responsibilities": "岗位职责",
+        "requirements": "任职要求",
+        "preferredQualifications": "加分项",
+        "benefits": "薪酬与实习待遇",
+        "applicationDetails": "出勤与投递说明",
+        "verified": "根据招聘原文整理，核验于 {date}。是否仍可投递请以原公告为准。",
+        "unavailable": "暂无完整的单岗 JD。可以从招聘原文找到目标岗位，再粘贴该岗位的职责和要求。",
+        "paste": "粘贴单岗 JD",
+        "title": "岗位名称",
+        "location": "已确认的工作地点（可选）",
+        "required": "请填写岗位名称和 JD。",
+        "copy": "复制 JD",
+        "copied": "已复制 JD。",
+        "copyFailed": "复制失败，可以选中文字手动复制。",
+        "save": "收藏 JD",
+        "refreshSaved": "更新收藏",
+        "saved": "已收藏到当前浏览器。",
+        "remove": "取消收藏",
+        "removed": "已取消收藏。",
+        "saveFailed": "收藏更新失败，请检查浏览器存储空间后重试。",
+        "use": "用此 JD 匹配",
+        "favorites": "从收藏填入",
+        "choose": "选择收藏的岗位",
+        "fill": "填入 JD",
+        "replace": "用收藏的 JD 替换当前输入框内容？"
+      },
       "any": "不限",
       "popularCities": "热门城市",
       "pageNumber": "输入页码，按回车跳转",
@@ -34,7 +84,7 @@
       "title": "校招信息库",
       "subtitle": "找公司、看招聘方向，快速找到值得进一步了解的机会。",
       "catalogCount": "{count, number} 条招聘信息",
-      "searchPlaceholder": "搜索公司、岗位或专业，多个关键词用空格分隔",
+      "searchPlaceholder": "搜索公司、岗位或地点，例如 广州＋实习",
       "clearSearch": "清空搜索",
       "locationPlaceholder": "工作地点，如北京",
       "moreFilters": "更多筛选",
@@ -117,6 +167,7 @@
       "originalDeadline": "原文：{value}",
       "reviewNote": "信息待核验：{note}",
       "openApplication": "打开投递入口",
+      "openRecruitmentPortal": "打开企业招聘页",
       "openNotice": "查看招聘公告",
       "applicationNeedsReview": "投递入口待核实。",
       "noLinks": "暂无可用的投递或公告链接。"
@@ -124,6 +175,17 @@
     "navGroups": {
       "workflow": "求职流程",
       "system": "系统"
+    },
+    "appearance": {
+      "title": "个性化外观",
+      "description": "设置即时生效，并保存在这台设备上。",
+      "preset": "主题",
+      "alpine": "雪山玻璃",
+      "ceramic": "陶瓷白",
+      "opacity": "卡片不透明度",
+      "blur": "背景模糊度",
+      "reset": "恢复默认",
+      "done": "完成"
     },
     "sidebar": {
       "shortcutMenu": "菜单",
@@ -344,6 +406,22 @@
       "settings": "前往设置"
     }
   },
+  "jdScorecard": {
+    "title": "JD 匹配评分卡",
+    "projection": "采用完整 AI 改写稿预计可达 {score} / 100",
+    "expected": "改写后预计 {score} 分",
+    "roleBasis": "本次按岗位名称对应的通用要求评分。补充完整 JD 后可进一步精准校准。",
+    "anchors": "展开各维度可查看给分依据。无证据计零分，仅列名或有可迁移经验约得一半，有直接证据但覆盖不全约得四分之三，完整覆盖得满分。",
+    "matched": "已有证据的要求",
+    "missing": "尚未体现的要求",
+    "none": "本次未发现",
+    "actions": "具体修改清单",
+    "direction": "具体改法",
+    "needsInput": "需要你补充事实或核对数据",
+    "P0": "P0 必改",
+    "P1": "P1 建议改",
+    "P2": "P2 加分项"
+  },
   "match": {
     "steps": {
       "select": "选择简历与 JD",
@@ -376,6 +454,8 @@
       "failed": "匹配优化失败，请稍后再试。"
     },
     "result": {
+      "applyDraft": "一键替换选中的 AI 改写",
+      "reviewDraft": "审阅并应用 AI 改写",
       "generalComplete": "AI优化简历完成",
       "jdComplete": "JD匹配优化完成",
       "jdPrefix": "JD匹配优化",
@@ -992,6 +1072,7 @@
   },
   "optimizationResult": {
     "summaryTitle": "优化结果总结",
+    "pendingConfirmations": "待确认事项",
     "openEditor": "进入编辑器修改",
     "openEditorAria": "进入编辑器修改优化后简历",
     "before": "原简历",

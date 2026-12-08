@@ -1,13 +1,13 @@
 .tile {
   --glass-rim: 255 255 255;
-  --glass-ink: #182238;
-  --glass-label: #34425d;
+  --glass-ink: #303238;
+  --glass-label: #55514c;
   --glass-base: 255 255 255;
   --glass-light: 88%;
   --glass-tint: 52%;
   position: relative;
   min-width: 0;
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   text-align: left;
   perspective: 650px;
   user-select: none;
@@ -16,7 +16,7 @@
 .blue {
   --glass-main: 83 158 250;
   --glass-accent: 255 221 151;
-  --glass-icon: #2354a0;
+  --glass-icon: #52789b;
 }
 
 .gold {
@@ -28,7 +28,7 @@
 .sky {
   --glass-main: 107 209 249;
   --glass-accent: 151 175 255;
-  --glass-icon: #185a91;
+  --glass-icon: #52789b;
 }
 
 .champagne {
@@ -42,7 +42,7 @@
   position: relative;
   height: 100%;
   min-height: 7rem;
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   transform-style: preserve-3d;
   transition: transform 440ms cubic-bezier(.18,.85,.28,1.16);
   pointer-events: none;
@@ -52,19 +52,10 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border: 1px solid rgb(var(--glass-rim) / 78%);
+  border: 1px solid var(--workspace-edge, rgb(var(--glass-rim) / 78%));
   border-radius: inherit;
-  background:
-    radial-gradient(ellipse at 7% -16%, rgb(var(--glass-base) / var(--glass-light)), transparent 70%),
-    radial-gradient(ellipse at 99% 0%, rgb(var(--glass-accent) / var(--glass-tint)), transparent 66%),
-    linear-gradient(140deg, rgb(var(--glass-base) / 34%), rgb(var(--glass-main) / var(--glass-tint)));
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  backdrop-filter: blur(14px) saturate(150%);
-  box-shadow:
-    inset 0 1px 1px rgb(var(--glass-rim) / 90%),
-    inset 0 -1px 1px rgb(var(--glass-main) / 55%),
-    0 1px 2px rgb(30 37 58 / 8%),
-    0 8px 18px -8px rgb(var(--glass-main) / 72%);
+  background: var(--workspace-glass, linear-gradient(145deg, #fffefc, #fbfaf7));
+  box-shadow: var(--workspace-raised, -4px -4px 12px #fff, 5px 6px 16px #6e604d12);
   pointer-events: none;
 }
 
@@ -104,10 +95,10 @@
   width: 2rem;
   height: 2rem;
   place-items: center;
-  border: 1px solid rgb(var(--glass-rim) / 78%);
-  border-radius: .64rem;
-  background: linear-gradient(145deg, rgb(var(--glass-rim) / 72%), rgb(var(--glass-rim) / 24%));
-  box-shadow: inset 0 1px 1px rgb(var(--glass-rim) / 68%), 0 2px 6px rgb(var(--glass-main) / 35%);
+  border: 1px solid var(--workspace-edge, rgb(var(--glass-rim) / 78%));
+  border-radius: 50%;
+  background: var(--workspace-glass, #fffefc);
+  box-shadow: -2px -2px 5px #ffffff80, 2px 3px 7px var(--workspace-shade, #6e604d16);
   color: var(--glass-icon);
 }
 

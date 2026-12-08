@@ -1,7 +1,20 @@
+// Modified for the Yinghuo Career web edition.
 import { z } from "zod";
 
 const text = z.string().max(6000);
 const webUrl = z.url({ protocol: /^https?$/ }).max(4000);
+const jdSection = text.trim().min(1);
+
+const campusRoleSchema = z.object({
+  overview: jdSection.optional(),
+  highlights: jdSection.optional(),
+  responsibilities: jdSection,
+  requirements: jdSection,
+  preferredQualifications: jdSection.optional(),
+  benefits: jdSection.optional(),
+  applicationDetails: jdSection.optional(),
+  verifiedAt: z.iso.date(),
+});
 
 const campusRecordSchema = z.object({
   id: z.string().min(1).max(120),
@@ -12,6 +25,7 @@ const campusRecordSchema = z.object({
   targets: z.array(text).max(20),
   location: text,
   positions: text,
+  role: campusRoleSchema.optional(),
   updatedAt: z.iso.date().nullable(),
   deadlineRaw: text,
   deadlineDate: z.iso.date().nullable(),

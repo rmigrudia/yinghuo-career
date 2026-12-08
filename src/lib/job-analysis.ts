@@ -58,7 +58,9 @@ export function analyzeJobInput(input: string): JobAnalysis {
 
   const deadlineMatch = text.match(/(?:截止|投递截止|ddl|DDL)[:：]?\s*(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);
   const keywords = KNOWN_KEYWORDS.filter((keyword) =>
-    text.toLocaleLowerCase().includes(keyword.toLocaleLowerCase()),
+    /^[a-z]/i.test(keyword)
+      ? new RegExp(`(?<![a-z0-9])${keyword.replaceAll(".", "\\.")}(?![a-z0-9])`, "i").test(text)
+      : text.includes(keyword),
   );
   const requirementLine = extractSection(text, ["任职要求", "要求", "岗位要求"]);
   const bonusLine = extractSection(text, ["加分项", "优先", "加分"]);
@@ -77,8 +79,15 @@ export function analyzeJobInput(input: string): JobAnalysis {
 
 function extractSection(text: string, labels: string[]) {
   const lines = text.split(/\r?\n/).map((line) => line.trim());
-  const line = lines.find((candidate) => labels.some((label) => candidate.includes(label)));
-  return line ?? "";
+  const heading = new RegExp(`^(?:${labels.join("|")})(?:[:：]\\s*|\\s+|$)`);
+  const start = lines.findIndex(line => heading.test(line));
+  if (start < 0) return "";
+  const entries = [lines[start].replace(heading, "")];
+  for (const line of lines.slice(start + 1)) {
+    if (/^(岗位职责|岗位要求|任职要求|工作职责|加分项|优先条件|薪酬福利|福利待遇|工作地点|投递方式)(?:[:：\s]|$)/.test(line)) break;
+    entries.push(line);
+  }
+  return entries.join("\n");
 }
 
 function splitMeaningful(text: string) {

@@ -23,6 +23,13 @@ describe("analyzeJobInput", () => {
     expect(result).not.toHaveProperty("matchScore");
   });
 
+  it("keeps multiline requirements and prevents JavaScript from counting as Java", () => {
+    const result = analyzeJobInput("任职要求：\n掌握 JavaScript\n熟悉 React\n加分项：\n维护过开源项目");
+    expect(result.requirements).toEqual(["掌握 JavaScript", "熟悉 React"]);
+    expect(result.keywords).toEqual(["JavaScript", "React"]);
+    expect(result.bonusPoints).toEqual(["维护过开源项目"]);
+  });
+
   it("returns an empty-state friendly analysis when JD text is blank", () => {
     const result = analyzeJobInput("");
 

@@ -7,6 +7,7 @@ import { Bell, CircleHelp, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { HeaderIconButton, HeaderMenuPanel, type HeaderMenuKey } from "@/components/app/header-menu";
+import { WorkspaceAppearance } from "./workspace-appearance";
 import { LanguageSwitcher } from "@/components/app/language-switcher";
 import { navItems } from "@/components/app/navigation";
 import type { ApplicationView, JobView } from "@/components/app/types";
@@ -78,6 +79,7 @@ export function AppTopbar({
         </div>
         <div className="hidden h-10 w-72 lg:block" aria-hidden />
         <div className="relative ml-auto flex items-center gap-1 text-primary sm:gap-2">
+          <div className="lg:hidden"><WorkspaceAppearance compact /></div>
           <LanguageSwitcher compact />
           <HeaderIconButton label={t("topbar.guide")} active={false} onClick={onStartTour}>
             <CircleHelp className="h-5 w-5" />

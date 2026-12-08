@@ -68,6 +68,8 @@ describe("campus catalog", () => {
     "https://example.com/jobs/AB",
     "https://example.com/jobs?jobId=3912",
     "https://example.com/#/jobs?position_id=3912",
+    "https://app.mokahr.com/campus-recruitment/vertiv/118713#/job/123",
+    "https://app.mokahr.com/campus-recruitment/vertiv/118713#/jobs?jobId=123",
   ])("keeps an application form or an address with a posting identifier: %s", (applyUrl) => {
     expect(campusPostingLinks({ applyUrl, noticeUrl: applyUrl })).toEqual({ applyUrl, noticeUrl: null, applicationNeedsReview: false });
   });
@@ -76,6 +78,33 @@ describe("campus catalog", () => {
     const article = "https://mp.weixin.qq.com/s/example";
     expect(campusPostingLinks({ applyUrl: article, noticeUrl: null })).toEqual({ applyUrl: null, noticeUrl: article, applicationNeedsReview: false });
     expect(campusPostingLinks({ applyUrl: "https://example.com/", noticeUrl: "https://example.com/home" })).toEqual({ applyUrl: null, noticeUrl: null, applicationNeedsReview: true });
+  });
+
+  it.each([
+    "https://app.mokahr.com/campus-recruitment/vertiv/118713",
+    "https://app.mokahr.com/campus-recruitment/vertiv/118713?locale=zh-CN#/jobs?page=1&anchorName=jobsList",
+    "https://app.mokahr.com/m/campus-recruitment/vertiv/118713?locale=zh-CN#/home",
+  ])("preserves an employer recruitment portal alongside the WeChat article: %s", (recruitmentPortalUrl) => {
+    const noticeUrl = "https://mp.weixin.qq.com/s/example";
+    const announcement = { ...record, positions: "固件实习生", applyUrl: recruitmentPortalUrl, noticeUrl };
+    const company = queryCampus({ ...dataset, records: [announcement] }, query({ view: "company" })).records[0];
+    const position = queryCampus({ ...dataset, records: [announcement] }, query({ view: "position" })).records[0];
+    const links = { applyUrl: null, recruitmentPortalUrl, noticeUrl, applicationNeedsReview: false };
+    expect(campusPostingLinks(company)).toEqual(links);
+    expect(campusPostingLinks(position)).toEqual(links);
+  });
+
+  it("excludes streaming and security guard jobs while preserving technical positions from mixed announcements", () => {
+    const role = { responsibilities: "示例职责。", requirements: "示例要求。", verifiedAt: "2026-11-21" };
+    const data = { ...dataset, records: [
+      { ...record, id: "streamer", positions: "带货主播实习生", role },
+      { ...record, id: "guard", positions: "物业保安岗（夜班）", role },
+      { ...record, id: "mixed", positions: "岗位：品牌主播岗、安保岗、环保安全工程师、直播运营实习生" },
+    ] };
+    expect(queryCampus(data, query({ view: "position" })).records.map(({ positions }) => positions).sort())
+      .toEqual(["环保安全工程师", "直播运营实习生"].sort());
+    expect(queryCampus(data, query({ view: "company" })).records.map(({ id }) => id)).toEqual(["mixed"]);
+    expect(queryCampus(data, query({ recordId: "guard" })).selectedRecord).toBeNull();
   });
 
   it("sorts dates in both directions with unknown dates last and filters deadline states", () => {
@@ -118,6 +147,80 @@ describe("campus catalog", () => {
     expect(result.records[0].jobTags).toEqual(["embedded", "hardware", "software", "qualityTesting"]);
     expect(result.facets.jobTag).toContain("finance");
     expect(queryCampus(data, query({ recordId: "general" })).selectedRecord?.jobTags).toEqual([]);
+  });
+
+  it("treats a typed company type as a filter without assigning cities to multi-city postings", () => {
+    const data = { ...dataset, records: [
+      { ...record, id: "local", company: "示例科技", companyType: "外企", location: "广州", positions: "电商运营" },
+      { ...record, id: "multi", company: "跨城科技", companyType: "外企", location: "广州、上海", positions: "产品经理" },
+      { ...record, id: "other-type", company: "其他科技", companyType: "民企", location: "广州", positions: "运营实习生（服务外企）" },
+    ] };
+    const keyword = queryCampus(data, query({ view: "position", q: "广州＋外企" }));
+    const filtered = queryCampus(data, query({ view: "position", location: "广州", companyType: "外企" }));
+    expect(keyword.records.map(({ positions }) => positions)).toEqual(["电商运营"]);
+    expect(keyword.records).toEqual(filtered.records);
+    expect(keyword.noticeCompanyCount).toBe(2);
+    expect(queryCampus(data, query({ view: "company", q: "广州＋外企" })).records.map(({ id }) => id)).toEqual(["local", "multi"]);
+  });
+
+  it("keeps company notices grouped and only returns verified local roles in position view", () => {
+    const role = { responsibilities: "维护软件", requirements: "会使用 C++", verifiedAt: "2026-11-21" };
+    const data = { ...dataset, records: [
+      { ...record, id: "guangzhou", positions: "C++ 软件实习生", location: "广州", role },
+      { ...record, id: "notice", positions: "技术、产品", location: "广州深圳" },
+      { ...record, id: "shenzhen", positions: "产品实习生", location: "深圳", role },
+      { ...record, id: "c-only", company: "测试企业", positions: "C 软件实习生", location: "广州", role },
+    ] };
+    const positions = queryCampus(data, query({ view: "position", q: "广州＋实习 C++" }));
+    expect(positions.records.map(({ id }) => id)).toEqual(["guangzhou"]);
+    const companies = queryCampus(data, query({ view: "company", q: "广州+实习" }));
+    expect(companies.total).toBe(2);
+    expect(companies.companyNotices.guangzhou?.map(({ id }) => id)).toEqual(["guangzhou", "notice"]);
+    expect(queryCampus(data, query({ view: "position", recordId: "notice" })).selectedRecord?.id).toBe("notice");
+  });
+
+  it("finds Guangzhou embedded internships from typed directions or the hardware filter", () => {
+    const role = { responsibilities: "调试 MCU 固件。", requirements: "熟悉 C++。", verifiedAt: "2026-11-21" };
+    const data = { ...dataset, records: [
+      { ...record, id: "embedded", positions: "嵌入式实习生", location: "广州", role },
+      { ...record, id: "robotics", positions: "机器人开发实习生", location: "广州", role },
+      { ...record, id: "hardware", positions: "PCB 实习生", location: "广州", role: { ...role, responsibilities: "绘制原理图。" } },
+      { ...record, id: "notice", positions: "嵌入式招聘", location: "广州深圳" },
+      { ...record, id: "unrelated", positions: "文员实习生", location: "广州", role: { ...role, responsibilities: "整理资料。", requirements: "嵌入式专业优先。" } },
+      { ...record, id: "shenzhen", positions: "嵌入式实习生", location: "深圳", role },
+    ] };
+    const embedded = queryCampus(data, query({ view: "position", q: "广州＋实习＋嵌入式与固件" }));
+    expect(embedded.records.map(({ id }) => id)).toEqual(["embedded", "robotics"]);
+    expect(embedded.noticeCompanyCount).toBe(1);
+    const hardware = queryCampus(data, query({ view: "position", location: "广州", recruitmentType: "实习", jobTag: "hardware" }));
+    expect(hardware.records.map(({ id }) => id)).toEqual(["embedded", "hardware", "robotics"]);
+    expect(hardware.records[0].jobTags).toContain("embedded");
+    expect(hardware.records[0].jobTags).not.toContain("hardware");
+  });
+
+  it("indexes named positions without JDs without borrowing a city's or role's metadata", () => {
+    const role = { responsibilities: "编写固件。", requirements: "熟悉 C 语言。", verifiedAt: "2026-11-21" };
+    const data = { ...dataset, records: [
+      { ...record, id: "named", location: "广州市", recruitmentTypes: ["实习"],
+        positions: "招聘公告\n岗位：内容运营实习生（选题、写作）、嵌入式实习生、综合类岗位\n需求专业：电子信息、新闻传播" },
+      { ...record, id: "duplicate", location: "广州市", recruitmentTypes: ["实习"], positions: "嵌入式实习生" },
+      { ...record, id: "multi", company: "广州示例公司", location: "北京、广州", recruitmentTypes: ["实习", "秋招"],
+        positions: "岗位：硬件工程师、测试实习生（北京）、数据实习生" },
+      { ...record, id: "joined", location: "广州", recruitmentTypes: ["实习"], positions: "技术研发实习生新媒体编辑实习生" },
+      { ...record, id: "wrong-type", location: "广州", recruitmentTypes: ["实习"], positions: "销售顾问（校招）" },
+      { ...record, id: "verified", location: "广州", recruitmentTypes: ["实习"], positions: "固件实习生", role },
+    ] };
+    const results = queryCampus(data, query({ view: "position", q: "广州＋实习" }));
+    expect(results.records.map(({ positions }) => positions).sort())
+      .toEqual(["内容运营实习生（选题、写作）", "嵌入式实习生", "固件实习生"].sort());
+    expect(results.positionWithJdCount).toBe(1);
+    expect(results.records.find((item) => item.fromNotice)?.applyUrl).toBeNull();
+    expect(queryCampus(data, query({ view: "position", q: "北京＋实习" })).records.map(({ positions }) => positions)).toEqual(["测试实习生（北京）"]);
+    const multi = queryCampus(data, query({ view: "position", q: "硬件工程师" })).records[0];
+    expect(multi.location).toBe("");
+    expect(multi.recruitmentTypes).toEqual([]);
+    expect(multi.fromNotice?.location).toBe("北京、广州");
+    expect(queryCampus(data, query({ view: "position", q: "广州＋实习", jdOnly: "1" })).records.map(({ id }) => id)).toEqual(["verified"]);
   });
 
   it("paginates deterministically without mutating data, and clamps out-of-range pages", () => {
@@ -209,6 +312,26 @@ describe("read-only campus API", () => {
     vi.mocked(readFile).mockResolvedValue(JSON.stringify({ ...dataset, records: [{ ...record, applyUrl: "https://example.com/", noticeUrl }] }));
     const result = await searchCampus({ recordId: record.id });
     expect(result.records[0]).toMatchObject({ applyUrl: null, noticeUrl, applicationNeedsReview: true });
+  });
+
+  it("returns all sections of a long job description alongside existing two-section descriptions", async () => {
+    const role = { responsibilities: "测试设备。", requirements: "掌握 C 语言。", verifiedAt: "2026-11-21" };
+    const detailed = {
+      ...role,
+      overview: "工程设备研发。",
+      highlights: "参与现场调试。",
+      responsibilities: "测试设备并跟进改进。\n".repeat(400).trim(),
+      preferredQualifications: "具备 EMC 调试经验。",
+      benefits: "可提供住宿。",
+      applicationDetails: "每周到岗 5 天。",
+    };
+    const records = [{ ...record, role: detailed }, { ...record, id: "legacy", role }];
+    vi.mocked(readFile).mockResolvedValue(JSON.stringify({ ...dataset, records }));
+    const response = await GET(new Request(`http://localhost/api/campus?recordId=${record.id}`));
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result.selectedRecord.role).toEqual(detailed);
+    expect(result.records.find((entry: CampusRecord) => entry.id === "legacy").role).toEqual(role);
   });
 
   it("paginates Agent summaries across all matches and reads full positions on demand", async () => {

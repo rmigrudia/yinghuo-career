@@ -28,7 +28,7 @@ const resume = {
 };
 
 describe("application message AI task", () => {
-  it("puts explicit availability first in greeting prompts without leaking contact details", () => {
+  it("leads with a recruiting pitch and uses explicit availability without leaking contact details", () => {
     const prompt = buildApplicationMessagePrompt({
       kind: "greeting",
       jd: "招聘 AI 产品实习生，要求每周到岗五天。",
@@ -37,10 +37,10 @@ describe("application message AI task", () => {
       locale: "zh-CN",
     });
 
-    expect(prompt).toContain("第一句话先给招聘方最关心的硬匹配信息");
+    expect(prompt).toContain("第一句亮出学校或职业背景和最强岗位匹配点");
     expect(prompt).toContain("可立即到岗，连续实习 6 个月，每周 5 天");
     expect(prompt).toContain("Agent 求职助手");
-    expect(prompt).toContain("不能改写为“主导、独立、全权负责”");
+    expect(prompt).toContain("能体现牵头、独立承担或从 0 到 1 落地的经历");
     expect(prompt).toContain("不能扩写为全职");
     expect(prompt).not.toContain("private@example.com");
     expect(prompt).not.toContain("13800000000");
@@ -55,8 +55,10 @@ describe("application message AI task", () => {
       locale: "zh-CN",
     });
 
-    expect(prompt).toContain("招聘笔记私信、邮件或正式投递");
+    expect(prompt).toContain("正式投递、求职邮件或内推自荐");
     expect(prompt).toContain("2-3 个最有说服力的真实经历或能力证据");
-    expect(prompt).toContain("严禁编造");
+    expect(prompt).toContain("候选人的硬性条件以输入为依据");
+    expect(prompt).toContain("缺少到岗时间、实习时长或每周天数时照常给成稿");
+    expect(prompt).toContain("[待填到岗时间]");
   });
 });

@@ -80,7 +80,8 @@ describe("resume AI optimization", () => {
     expect(mocks.runAiObjectTask).toHaveBeenCalledWith(
       expect.objectContaining({
         taskLabel: "AI 简历优化",
-        prompt: expect.stringContaining("不要新增原简历不存在的事实"),
+        system: expect.stringContaining("模块负责制表达"),
+        prompt: expect.stringContaining("直接完成专业化改写"),
       }),
     );
     expect(mocks.runAiObjectTask.mock.calls[0]?.[0].schema.safeParse(aiResume).success).toBe(true);
@@ -203,7 +204,7 @@ describe("resume AI optimization", () => {
     expect(prompt).not.toContain("GPA 8/4.0");
     expect(prompt).not.toContain("用户选择的优化方向");
     expect(prompt).toContain("保留 GPA 原格式，优先优化项目经历。");
-    expect(prompt).toContain("不得覆盖上述事实边界");
+    expect(prompt).toContain("硬事实仍以原简历为准");
   });
 
   it("analyzes the resume without requesting a score", async () => {
@@ -263,9 +264,15 @@ describe("resume AI optimization", () => {
     ]);
     expect(mocks.runAiObjectTask).toHaveBeenCalledWith(
       expect.objectContaining({
+        system: expect.stringContaining("模块负责制表达"),
         prompt: expect.stringContaining("主要优势与技能认证"),
       }),
     );
+    const prompt = mocks.runAiObjectTask.mock.calls.at(-1)?.[0].prompt;
+    expect(prompt).toContain("强调影响力：");
+    expect(prompt).toContain("量化成果：");
+    expect(prompt).toContain("ATS 友好：");
+    expect(prompt).toContain("突出匹配技能：");
   });
 
   it("returns AI-provided optimization metadata", async () => {
@@ -286,6 +293,7 @@ describe("resume AI optimization", () => {
           summary: "已围绕腾讯产品经理实习生岗位强化 AI 产品规划和用户研究证据。",
           changes: ["自我评价", "项目经历"],
           versionName: "JD匹配优化-陈同学-腾讯产品经理实习生",
+          pendingConfirmations: ["  确认是否做过访谈后的需求归纳。  ", "确认是否做过访谈后的需求归纳。", ""],
         },
       },
     });
@@ -294,6 +302,7 @@ describe("resume AI optimization", () => {
       resume: originalResume,
       jd: "腾讯 - 产品经理实习生\n需要 AI 产品和用户研究经验",
       job: { id: "job-1", company: "目标公司", title: "目标岗位" },
+      preferences: { quantifyResults: false },
       analysis: {
         company: "待填写公司",
         title: "待分析岗位",
@@ -311,6 +320,8 @@ describe("resume AI optimization", () => {
       title: "产品经理实习生",
       keywords: ["AI 产品", "用户研究"],
       versionName: "JD匹配优化-陈同学-腾讯产品经理实习生",
+      pendingConfirmations: ["确认是否做过访谈后的需求归纳。"],
     });
+    expect(mocks.runAiObjectTask.mock.calls.at(-1)?.[0].prompt).toContain("量化成果已关闭");
   });
 });

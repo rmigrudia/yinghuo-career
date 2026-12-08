@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import type { NavKey } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { WorkspaceAppearance } from "./workspace-appearance";
 import { navGroups } from "@/components/app/navigation";
 
 export function AppSidebar({
@@ -68,6 +69,7 @@ export function AppSidebar({
       <div className="border-t border-line pt-5 pb-14 text-xs leading-5 text-muted-foreground">
         <p>{t("sidebar.localMode")}</p>
         <p>{t("sidebar.encrypted")}</p>
+        <div className="mt-3"><WorkspaceAppearance /></div>
       </div>
     </aside>
   );
